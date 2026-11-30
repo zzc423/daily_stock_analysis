@@ -146,19 +146,20 @@ class NtfySender:
         *,
         timeout_seconds: Optional[float] = None,
     ) -> bool:
-        """Publish one ntfy message; the body is sent as raw UTF-8 JSON to stay within the size limit."""
-        payload = {
-            "topic": topic,
-            "title": title,
-            "message": message,
-            "markdown": True,
+        """Publish one ntfy message via topic-path raw publish (POST /<topic>)."""
+        publish_headers = {
+            key: value
+            for key, value in (headers or {}).items()
+            if key.lower() not in {"content-type", "content-length"}
         }
+        publish_headers["Title"] = title
+        publish_headers["Markdown"] = "yes"
 
         try:
             response = requests.post(
-                server_url,
-                data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-                headers=headers,
+                f"{server_url.rstrip('/')}/{topic}",
+                data=message.encode("utf-8"),
+                headers=publish_headers,
                 timeout=timeout_seconds or 10,
                 verify=self._webhook_verify_ssl,
             )
