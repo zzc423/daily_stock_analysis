@@ -30,6 +30,9 @@ concurrency:
   group: stock-analysis
   cancel-in-progress: false
 
+permissions:
+  contents: write
+
 jobs:
   analyze:
     runs-on: ubuntu-latest
@@ -605,6 +608,21 @@ jobs:
             python main.py $FORCE_RUN_ARG
           fi
       
+      - name: 提交分析报告到仓库
+        continue-on-error: true
+        run: |
+          git config user.name "stock-radar-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p reports
+          cp -f reports/*.md /tmp/ 2>/dev/null || true
+          if [ -n "$(git status --porcelain reports/ 2>/dev/null)" ]; then
+            git add reports/
+            git commit -m "reports: $(date +%F-%H%M)"
+            git push
+          else
+            echo "no new reports"
+          fi
+
       - name: 上传分析报告
         uses: actions/upload-artifact@v6
         if: always()
